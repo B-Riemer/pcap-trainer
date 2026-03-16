@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐍 Python Zertifikat Quiz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>* { box-sizing: border-box; margin: 0; padding: 0; }</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const questions = [
+  { id:1, category:"Datentypen", question:"Was gibt type([]) in Python zurück?", options:["<class 'array'>","<class 'list'>","<class 'tuple'>","<class 'set'>"], correct:1, explanation:"[] erstellt eine Liste. type([]) gibt <class 'list'> zurück." },
+  { id:2, category:"Strings", question:"Welches Ergebnis liefert 'Python'[1:4]?", options:["Pyt","yth","ytho","ython"], correct:1, explanation:"Slicing [1:4] gibt Zeichen an Index 1,2,3 zurück — also 'yth'." },
+  { id:3, category:"Funktionen", question:"Was ist der Unterschied zwischen *args und **kwargs?", options:["*args für Strings, **kwargs für Zahlen","*args für positionelle, **kwargs für Keyword-Argumente","Beide sind identisch","*args für Listen, **kwargs für Dicts"], correct:1, explanation:"*args sammelt positionelle Argumente als Tuple, **kwargs Keyword-Argumente als Dictionary." },
+  { id:4, category:"OOP", question:"Was macht super() in einer Klasse?", options:["Erstellt eine neue Instanz","Ruft die Methode der Elternklasse auf","Löscht die aktuelle Instanz","Gibt alle Attribute zurück"], correct:1, explanation:"super() delegiert Methoden an die Elternklasse — besonders nützlich in __init__." },
+  { id:5, category:"List Comprehension", question:"Was ergibt [x**2 for x in range(4) if x % 2 == 0]?", options:["[0, 4]","[0, 1, 4, 9]","[4, 16]","[0, 4, 16]"], correct:0, explanation:"Gerade Zahlen in range(4): 0 und 2. Quadrate: 0²=0, 2²=4. Ergebnis: [0, 4]." },
+  { id:6, category:"Exceptions", question:"Welcher Block wird in try/except/else/finally IMMER ausgeführt?", options:["try","except","else","finally"], correct:3, explanation:"finally wird immer ausgeführt — egal ob Exception oder nicht. Ideal für Cleanup." },
+  { id:7, category:"Datenstrukturen", question:"Welche Datenstruktur ist unveränderlich (immutable)?", options:["list","dict","tuple","set"], correct:2, explanation:"Tuples sind immutable — nach Erstellung können Elemente nicht geändert werden." },
+  { id:8, category:"Module", question:"Unterschied zwischen 'import math' und 'from math import sqrt'?", options:["Kein Unterschied","import math lädt alles, from math import sqrt nur sqrt","from math import ist schneller","import math funktioniert nur in Python 3"], correct:1, explanation:"import math → Zugriff via math.sqrt(). from math import sqrt → direkter Aufruf sqrt()." },
+  { id:9, category:"Decorators", question:"Was macht ein Decorator in Python?", options:["Fügt CSS-Styling hinzu","Ändert Verhalten einer Funktion ohne sie direkt zu verändern","Erstellt automatisch Dokumentation","Kompiliert zu Maschinencode"], correct:1, explanation:"Decorators sind Higher-Order Functions. Syntax: @decorator_name über der Funktion." },
+  { id:10, category:"Generators", question:"Unterschied zwischen return und yield?", options:["Kein Unterschied","yield pausiert die Funktion und behält den State","yield ist nur für Loops","return ist schneller"], correct:1, explanation:"yield macht eine Funktion zum Generator — pausiert bei yield und setzt beim nächsten next()-Aufruf fort." },
+];
+
+const CATEGORIES = [...new Set(questions.map(q => q.category))];
+
+function PythonQuiz() {
+  const [screen, setScreen] = useState("home");
+  const [selectedCats, setSelectedCats] = useState(new Set(CATEGORIES));
+  const [currentQ, setCurrentQ] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [results, setResults] = useState([]);
+  const [quizQs, setQuizQs] = useState([]);
+  const [streak, setStreak] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [timerActive, setTimerActive] = useState(false);
+
+  useEffect(() => {
+    if (!timerActive || confirmed) return;
+    if (timeLeft <= 0) { handleConfirm(true); return; }
+    const t = setTimeout(() => setTimeLeft(t => t - 1), 1000);
+    return () => clearTimeout(t);
+  }, [timeLeft, timerActive, confirmed]);
+
+  const startQuiz = () => {
+    const filtered = questions.filter(q => selectedCats.has(q.category));
+    const shuffled = [...filtered].sort(() => Math.random() - 0.5);
+    setQuizQs(shuffled); setCurrentQ(0); setResults([]);
+    setSelected(null); setConfirmed(false); setStreak(0);
+    setTimeLeft(30); setTimerActive(true); setScreen("quiz");
+  };
+
+  const handleConfirm = (timeout = false) => {
+    if (selected === null && !timeout) return;
+    setConfirmed(true); setTimerActive(false);
+    const q = quizQs[currentQ];
+    const isCorrect = !timeout && selected === q.correct;
+    setResults(r => [...r, { question:q, selected: timeout ? null : selected, correct:isCorrect }]);
+    if (isCorrect) setStreak(s => s+1); else setStreak(0);
+  };
+
+  const handleNext = () => {
+    if (currentQ + 1 >= quizQs.length) { setScreen("result"); return; }
+    setCurrentQ(c => c+1); setSelected(null); setConfirmed(false);
+    setTimeLeft(30); setTimerActive(true);
+  };
+
+  const toggleCat = (cat) => setSelectedCats(prev => {
+    const next = new Set(prev);
+    if (next.has(cat)) { if (next.size > 1) next.delete(cat); } else next.add(cat);
+    return next;
+  });
+
+  const score = results.filter(r => r.correct).length;
+  const percent = quizQs.length > 0 ? Math.round((score/quizQs.length)*100) : 0;
+  const timerColor = timeLeft > 15 ? "#3FB950" : timeLeft > 7 ? "#FFA657" : "#F78166";
+
+  if (screen === "home") return (
+    <div style={{minHeight:"100vh",background:"#0D1117",color:"#E6EDF3",fontFamily:"'Segoe UI',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"2rem"}}>
+      <div style={{maxWidth:500,width:"100%"}}>
+        <div style={{textAlign:"center",marginBottom:"2rem"}}>
+          <div style={{fontSize:52,marginBottom:"0.5rem"}}>🐍</div>
+          <h1 style={{fontSize:"2rem",fontWeight:900,margin:0,background:"linear-gradient(135deg,#58A6FF,#3FB950)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Python Zertifikat Quiz</h1>
+          <p style={{color:"#8B949E",marginTop:"0.5rem"}}>PCEP / PCAP Prüfungsvorbereitung</p>
+        </div>
+        <div style={{background:"#161B22",borderRadius:12,padding:"1.25rem",marginBottom:"1.25rem",border:"1px solid #30363D"}}>
+          <p style={{margin:"0 0 0.75rem",fontWeight:700,fontSize:"0.85rem",color:"#58A6FF",letterSpacing:"0.05em"}}>KATEGORIEN</p>
+          <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem"}}>
+            {CATEGORIES.map(cat => (
+              <button key={cat} onClick={() => toggleCat(cat)} style={{padding:"0.3rem 0.8rem",borderRadius:20,fontSize:"0.82rem",fontWeight:600,cursor:"pointer",transition:"all 0.2s",background:selectedCats.has(cat)?"#58A6FF22":"transparent",border:selectedCats.has(cat)?"1px solid #58A6FF":"1px solid #30363D",color:selectedCats.has(cat)?"#58A6FF":"#8B949E"}}>{cat}</button>
+            ))}
+          </div>
+          <p style={{margin:"0.75rem 0 0",fontSize:"0.8rem",color:"#8B949E"}}>{questions.filter(q=>selectedCats.has(q.category)).length} Fragen ausgewählt</p>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.6rem",marginBottom:"1.25rem"}}>
+          {[["⏱️","30 Sek","pro Frage"],["✅","Sofort","Feedback"],["📊","Auswertung","nach Quiz"]].map(([i,a,b])=>(
+            <div key={a} style={{background:"#161B22",border:"1px solid #30363D",borderRadius:10,padding:"0.75rem",textAlign:"center"}}>
+              <div style={{fontSize:20}}>{i}</div>
+              <div style={{fontWeight:700,fontSize:"0.85rem",marginTop:"0.2rem"}}>{a}</div>
+              <div style={{fontSize:"0.75rem",color:"#8B949E"}}>{b}</div>
+            </div>
+          ))}
+        </div>
+        <button onClick={startQuiz} style={{width:"100%",padding:"1rem",background:"linear-gradient(135deg,#58A6FF,#3FB950)",border:"none",borderRadius:12,color:"#0D1117",fontWeight:800,fontSize:"1.1rem",cursor:"pointer"}}>Quiz starten 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (screen === "quiz") {
+    const q = quizQs[currentQ];
+    const lastResult = results[results.length-1];
+    return (
+      <div style={{minHeight:"100vh",background:"#0D1117",color:"#E6EDF3",fontFamily:"'Segoe UI',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",padding:"1.5rem"}}>
+        <div style={{maxWidth:560,width:"100%"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.75rem"}}>
+            <span style={{fontSize:"0.85rem",color:"#8B949E"}}>{currentQ+1} / {quizQs.length}</span>
+            <span style={{background:"#161B22",border:"1px solid #30363D",borderRadius:20,padding:"0.2rem 0.75rem",fontSize:"0.8rem",color:"#58A6FF"}}>{q.category}</span>
+            {streak >= 2 && <span style={{fontSize:"0.85rem",color:"#FFA657"}}>🔥 {streak}er Serie</span>}
+          </div>
+          <div style={{background:"#161B22",borderRadius:4,height:4,marginBottom:"1rem",overflow:"hidden"}}>
+            <div style={{width:`${(currentQ/quizQs.length)*100}%`,height:"100%",background:"linear-gradient(90deg,#58A6FF,#3FB950)",transition:"width 0.4s"}}/>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"1rem"}}>
+            <div style={{flex:1,background:"#161B22",borderRadius:4,height:6,overflow:"hidden"}}>
+              <div style={{width:`${(timeLeft/30)*100}%`,height:"100%",background:timerColor,transition:"width 1s linear"}}/>
+            </div>
+            <span style={{fontWeight:700,fontSize:"0.9rem",color:timerColor,minWidth:32}}>{timeLeft}s</span>
+          </div>
+          <div style={{background:"#161B22",border:"1px solid #30363D",borderRadius:14,padding:"1.25rem",marginBottom:"1rem"}}>
+            <p style={{margin:0,fontSize:"1rem",lineHeight:1.65,fontWeight:500}}>{q.question}</p>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"1rem"}}>
+            {q.options.map((opt,i) => {
+              let bg="#161B22",border="#30363D",color="#E6EDF3";
+              if (confirmed) {
+                if (i===q.correct){bg="#0D2818";border="#3FB950";color="#3FB950";}
+                else if (i===selected&&i!==q.correct){bg="#2D1117";border="#F78166";color="#F78166";}
+                else color="#8B949E";
+              } else if (i===selected){bg="#1C2A3A";border="#58A6FF";color="#58A6FF";}
+              return (
+                <button key={i} onClick={()=>{ if(!confirmed) setSelected(i); }} style={{background:bg,border:`1px solid ${border}`,borderRadius:10,padding:"0.8rem 1rem",color,textAlign:"left",cursor:confirmed?"default":"pointer",fontSize:"0.93rem",display:"flex",alignItems:"center",gap:"0.75rem",transition:"all 0.2s"}}>
+                  <span style={{minWidth:24,height:24,borderRadius:"50%",border:`1px solid ${border}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.78rem",fontWeight:700,flexShrink:0}}>
+                    {confirmed&&i===q.correct?"✓":confirmed&&i===selected&&i!==q.correct?"✗":String.fromCharCode(65+i)}
+                  </span>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+          {confirmed && (
+            <div style={{background:lastResult?.correct?"#0D2818":"#2D1117",border:`1px solid ${lastResult?.correct?"#3FB950":"#F78166"}`,borderRadius:10,padding:"1rem",marginBottom:"1rem",fontSize:"0.88rem",lineHeight:1.6}}>
+              <span style={{fontWeight:700,color:lastResult?.correct?"#3FB950":"#F78166"}}>{lastResult?.correct?"✓ Richtig!  ":"✗ Falsch.  "}</span>
+              {q.explanation}
+            </div>
+          )}
+          {!confirmed
+            ? <button onClick={()=>handleConfirm(false)} disabled={selected===null} style={{width:"100%",padding:"0.85rem",background:selected!==null?"#58A6FF":"#30363D",border:"none",borderRadius:10,color:selected!==null?"#0D1117":"#8B949E",fontWeight:700,fontSize:"1rem",cursor:selected!==null?"pointer":"not-allowed"}}>Antwort bestätigen</button>
+            : <button onClick={handleNext} style={{width:"100%",padding:"0.85rem",background:"linear-gradient(135deg,#58A6FF,#3FB950)",border:"none",borderRadius:10,color:"#0D1117",fontWeight:700,fontSize:"1rem",cursor:"pointer"}}>{currentQ+1>=quizQs.length?"Ergebnis anzeigen →":"Nächste Frage →"}</button>
+          }
+        </div>
+      </div>
+    );
+  }
+
+  const grade = percent>=80?{label:"Bestanden! 🎉",color:"#3FB950"}:percent>=60?{label:"Knapp daneben 📚",color:"#FFA657"}:{label:"Mehr üben! 💪",color:"#F78166"};
+  const byCategory = CATEGORIES.reduce((acc,cat)=>{
+    const catQ = results.filter(r=>r.question.category===cat);
+    if (catQ.length===0) return acc;
+    acc[cat]={correct:catQ.filter(r=>r.correct).length,total:catQ.length};
+    return acc;
+  },{});
+
+  return (
+    <div style={{minHeight:"100vh",background:"#0D1117",color:"#E6EDF3",fontFamily:"'Segoe UI',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",padding:"2rem"}}>
+      <div style={{maxWidth:500,width:"100%"}}>
+        <div style={{textAlign:"center",marginBottom:"2rem"}}>
+          <div style={{fontSize:52}}>{percent>=80?"🏆":percent>=60?"📖":"🔄"}</div>
+          <h2 style={{fontSize:"1.75rem",fontWeight:800,margin:"0.5rem 0",color:grade.color}}>{grade.label}</h2>
+          <div style={{fontSize:"3.5rem",fontWeight:900,background:"linear-gradient(135deg,#58A6FF,#3FB950)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{percent}%</div>
+          <p style={{color:"#8B949E",margin:0}}>{score} von {quizQs.length} richtig</p>
+        </div>
+        <div style={{background:"#161B22",border:"1px solid #30363D",borderRadius:12,padding:"1.25rem",marginBottom:"1.5rem"}}>
+          <p style={{margin:"0 0 1rem",fontWeight:700,fontSize:"0.85rem",color:"#58A6FF",letterSpacing:"0.05em"}}>NACH KATEGORIE</p>
+          {Object.entries(byCategory).map(([cat,{correct,total}])=>(
+            <div key={cat} style={{marginBottom:"0.75rem"}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:"0.85rem",marginBottom:"0.25rem"}}>
+                <span>{cat}</span>
+                <span style={{color:correct===total?"#3FB950":correct>=total/2?"#FFA657":"#F78166"}}>{correct}/{total}</span>
+              </div>
+              <div style={{background:"#0D1117",borderRadius:4,height:4}}>
+                <div style={{width:`${(correct/total)*100}%`,height:"100%",background:correct===total?"#3FB950":correct>=total/2?"#FFA657":"#F78166",borderRadius:4}}/>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:"0.75rem"}}>
+          <button onClick={()=>setScreen("home")} style={{flex:1,padding:"0.85rem",background:"#161B22",border:"1px solid #30363D",borderRadius:10,color:"#E6EDF3",fontWeight:600,cursor:"pointer"}}>← Kategorien</button>
+          <button onClick={startQuiz} style={{flex:1,padding:"0.85rem",background:"linear-gradient(135deg,#58A6FF,#3FB950)",border:"none",borderRadius:10,color:"#0D1117",fontWeight:700,cursor:"pointer"}}>Nochmal 🔄</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<PythonQuiz />);
+</script>
+</body>
+</html>

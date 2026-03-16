@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install pdfplumber -q)",
+      "Bash(python3 -c \":*)",
+      "Bash(pip3 install pdfplumber -q)",
+      "Bash(python3 src/core/pdf_parser.py)",
+      "Bash(pip3 install customtkinter -q)",
+      "Bash(/opt/homebrew/bin/python3.12 --version)",
+      "Bash(/opt/homebrew/bin/python3.12 -c \"import tkinter; print\\(''tkinter OK''\\)\")",
+      "Bash(brew install python-tk@3.12)",
+      "Bash(/opt/homebrew/bin/python3.12 -c \"import tkinter; print\\(''tkinter OK'', tkinter.TkVersion\\)\")",
+      "Bash(/opt/homebrew/bin/python3.12 -m pip install customtkinter pdfplumber -q)",
+      "Bash(/opt/homebrew/bin/python3.12 -m pip install customtkinter pdfplumber --break-system-packages -q)",
+      "Bash(/opt/homebrew/bin/python3.12 -c \":*)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(/opt/homebrew/bin/python3.12 -m py_compile src/ui/utils.py src/ui/home_screen.py src/ui/quiz_screen.py src/ui/results_screen.py src/ui/app.py src/core/quiz_engine.py src/db/database.py)",
+      "Bash(/opt/homebrew/bin/python3.12 -m py_compile src/ui/utils.py src/ui/home_screen.py src/ui/quiz_screen.py src/ui/results_screen.py src/ui/app.py src/core/quiz_engine.py src/db/database.py main.py)"
+    ]
+  }
+}
